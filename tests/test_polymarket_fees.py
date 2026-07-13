@@ -171,3 +171,51 @@ def test_market_orders_still_pay_polymarket_taker_fee() -> None:
     )
 
     assert commission.as_double() == 0.075
+
+
+def test_crossing_limit_fill_pays_taker_fee() -> None:
+    # A LIMIT order that crossed the spread fills as TAKER. The matching engine
+    # sets order.liquidity_side before the fee callback, so it must pay the taker
+    # fee rather than being mis-credited a maker rebate (the resolved anomaly).
+    commission = PolymarketFeeModel().get_commission(
+        SimpleNamespace(order_type=OrderType.LIMIT, liquidity_side=LiquiditySide.TAKER),
+        fill_qty=100,
+        fill_px=0.5,
+        instrument=SimpleNamespace(
+            info={"tags": ["Sports"]},
+            taker_fee=Decimal("0.003"),
+            quote_currency=pUSD,
+        ),
+    )
+
+    assert commission.as_double() == 0.075
+
+
+def test_passive_limit_fill_receives_maker_rebate() -> None:
+    commission = PolymarketFeeModel().get_commission(
+        SimpleNamespace(order_type=OrderType.LIMIT, liquidity_side=LiquiditySide.MAKER),
+        fill_qty=100,
+        fill_px=0.5,
+        instrument=SimpleNamespace(
+            info={"tags": ["Sports"]},
+            taker_fee=Decimal("0.003"),
+            quote_currency=pUSD,
+        ),
+    )
+
+    assert commission.as_double() == -0.01875
+
+
+def test_market_fill_with_explicit_taker_side_pays_taker_fee() -> None:
+    commission = PolymarketFeeModel().get_commission(
+        SimpleNamespace(order_type=OrderType.MARKET, liquidity_side=LiquiditySide.TAKER),
+        fill_qty=100,
+        fill_px=0.5,
+        instrument=SimpleNamespace(
+            info={"tags": ["Sports"]},
+            taker_fee=Decimal("0.003"),
+            quote_currency=pUSD,
+        ),
+    )
+
+    assert commission.as_double() == 0.075

@@ -244,10 +244,8 @@ class PolymarketFeeModel(FeeModel):
         fill_quantity = Decimal(str(fill_qty))
         fill_price = Decimal(str(fill_px))
 
-        if order.order_type == OrderType.LIMIT:
-            # The fee callback does not expose realized maker/taker liquidity.
-            # Repo-owned Polymarket book backtests use passive-posting limit
-            # orders, so treat their limit fills as maker-side rebates.
+        if self._fill_is_maker(order):
+            # Passive maker fill: pay no taker fee and credit the modeled rebate.
             if not self._maker_rebates_enabled:
                 return Money(Decimal("0"), instrument.quote_currency)
 
@@ -270,3 +268,25 @@ class PolymarketFeeModel(FeeModel):
             liquidity_side=LiquiditySide.TAKER,
         )
         return Money(Decimal(str(commission)), instrument.quote_currency)
+
+    @staticmethod
+    def _fill_is_maker(order) -> bool:  # type: ignore[no-untyped-def]
+        """
+        Decide whether a fill earns a maker rebate or pays the taker fee.
+
+        The backtest matching engine sets ``order.liquidity_side`` to the
+        realized side immediately before invoking the fee callback, so a limit
+        order that *crossed* the spread is correctly seen as ``TAKER`` and pays
+        the taker fee (previously any LIMIT order was mis-credited a rebate).
+
+        When the realized side is unavailable (``NO_LIQUIDITY_SIDE`` / unset,
+        e.g. the spread-leg fee context or unit fixtures that omit it), fall
+        back to the order-type heuristic: passive-posting LIMIT orders are
+        treated as maker fills.
+        """
+        liquidity_side = getattr(order, "liquidity_side", LiquiditySide.NO_LIQUIDITY_SIDE)
+        if liquidity_side == LiquiditySide.TAKER:
+            return False
+        if liquidity_side == LiquiditySide.MAKER:
+            return True
+        return getattr(order, "order_type", None) == OrderType.LIMIT
