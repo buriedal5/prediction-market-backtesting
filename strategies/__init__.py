@@ -52,6 +52,8 @@ from strategies.final_period_momentum import (
 from strategies.late_favorite_limit_hold import (
     BookLateFavoriteLimitHoldConfig,
     BookLateFavoriteLimitHoldStrategy,
+    BookLateFavoriteMakerHoldConfig,
+    BookLateFavoriteMakerHoldStrategy,
     BookLateFavoriteTakerHoldConfig,
     BookLateFavoriteTakerHoldStrategy,
 )
@@ -117,6 +119,8 @@ __all__ = [
     "BookFinalPeriodMomentumStrategy",
     "BookLateFavoriteLimitHoldConfig",
     "BookLateFavoriteLimitHoldStrategy",
+    "BookLateFavoriteMakerHoldConfig",
+    "BookLateFavoriteMakerHoldStrategy",
     "BookLateFavoriteTakerHoldConfig",
     "BookLateFavoriteTakerHoldStrategy",
     "BookMeanReversionConfig",

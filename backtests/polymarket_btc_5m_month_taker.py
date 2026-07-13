@@ -66,6 +66,7 @@ def _btc_5m_replays():  # type: ignore[no-untyped-def]
 def run() -> None:
     from dotenv import load_dotenv
 
+    from _realism_check import realism_report
     from prediction_market_extensions.backtesting._execution_config import (
         ExecutionModelConfig,
         StaticLatencyConfig,
@@ -87,7 +88,7 @@ def run() -> None:
 
     @timing_harness
     def _run() -> None:
-        run_experiment(
+        results = run_experiment(
             build_replay_experiment(
                 name="polymarket_btc_5m_month_taker",
                 description="BTC 5m late-favorite hold, TAKER (market IOC) — month sample",
@@ -153,6 +154,8 @@ def run() -> None:
                 return_summary_series=True,
             )
         )
+        if isinstance(results, list):
+            realism_report(results, label="taker", initial_cash=1_000.0)
 
     _run()
 
